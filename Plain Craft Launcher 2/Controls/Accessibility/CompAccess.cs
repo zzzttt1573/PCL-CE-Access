@@ -36,7 +36,7 @@ public partial class MyCompItem : IAccessibleControl
 
     string? IAccessibleControl.AccessName => AccessCompText.CleanTitle(Title, SubTitle);
 
-    string? IAccessibleControl.AccessHelpText
+    string? IAccessibleControl.AccessDescription
     {
         get
         {
@@ -77,7 +77,7 @@ public partial class MyLocalCompItem : IAccessibleControl
 
     string? IAccessibleControl.AccessName => AccessCompText.CleanTitle(Title, SubTitle);
 
-    string? IAccessibleControl.AccessHelpText => AccessCompText.Join(Checked ? "已选中" : null, Description);
+    string? IAccessibleControl.AccessDescription => AccessCompText.Join(Checked ? "已选中" : null, Description);
 
     bool IAccessibleControl.AccessExposeChildren => true;
 

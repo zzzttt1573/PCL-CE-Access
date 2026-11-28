@@ -171,6 +171,7 @@ dotnet build "Plain Craft Launcher 2/Plain Craft Launcher 2.csproj" -c Debug -p:
 ### 5.1 控件朗读
 
 - 自绘按钮、复选框、单选框、列表项都有 UIA 节点，空格 / 回车激活，复用原来的鼠标点击逻辑（先把控件的「鼠标已按下」标记置为 true，再调用原来的鼠标抬起处理）。
+- 控件上直接可见的副标题与说明（启动按钮下方的实例名称、列表项的 Info / 标签、模组项的元信息与简介、列表筛选标签）合并进 UIA `Name`（不再重复放到 `HelpText`），以兼容争渡等默认不朗读 `HelpText` 的读屏，同时避免 NVDA 重复朗读；仅悬停显示的 `ToolTip` 仍保留在 `HelpText`。
 - 输入框、下拉框、滑块的名称：优先 `AutomationProperties.Name`；否则在同一行左侧找文字标签（单独的 TextBlock，或横向 StackPanel 里的第一个 TextBlock）；再退回提示文字和较短（≤20 字）的 ToolTip。
 - 卡片是带标题的分组，读屏进入卡片时朗读标题，用来区分同名设置（例如两个「不透明度」）。
 - 图标按钮没有名称时，按 SVG 图标名猜一个中文名（`AccessHelper.IconName`），例如 `refresh-cw` → 刷新。

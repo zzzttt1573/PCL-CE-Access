@@ -17,10 +17,13 @@ public interface IAccessibleControl
     /// <summary>UIA 控件类型，例如按钮、复选框。</summary>
     AutomationControlType AccessControlType { get; }
 
-    /// <summary>读屏朗读的名称。AutomationProperties.Name 优先于此值。</summary>
+    /// <summary>读屏朗读的主名称。AutomationProperties.Name 优先于此值。</summary>
     string? AccessName { get; }
 
-    /// <summary>补充说明，读屏一般在名称之后朗读。</summary>
+    /// <summary>控件上直接可见的补充信息（如列表项副标题、标签、模组简介）。会合并进 UIA Name，确保争渡等不读 HelpText 的读屏也能朗读。</summary>
+    string? AccessDescription => null;
+
+    /// <summary>悬停提示等次要说明，通过 UIA HelpText 暴露，不拼接在名称里以免影响复选框等控件的状态朗读顺序。</summary>
     string? AccessHelpText => null;
 
     /// <summary>复选状态；不是复选控件时返回 null。</summary>
@@ -51,18 +54,27 @@ public sealed class AccessPeer(FrameworkElement owner)
 
     protected override string GetNameCore()
     {
-        var name = base.GetNameCore();
-        return string.IsNullOrWhiteSpace(name) ? Control.AccessName?.Trim() ?? "" : name;
+        var name = base.GetNameCore()?.Trim() ?? "";
+        if (string.IsNullOrWhiteSpace(name)) name = Control.AccessName?.Trim() ?? "";
+        // 争渡等读屏默认不朗读 UIA HelpText，将控件上直接可见的副标题/说明合并进 Name，
+        // 确保 NVDA、争渡、讲述人等读屏都能一致读出。
+        var description = CollectVisibleDescription();
+        if (string.IsNullOrWhiteSpace(description)) return name;
+        if (string.IsNullOrWhiteSpace(name)) return description;
+        return string.Equals(name, description, StringComparison.Ordinal) ? name : $"{name}，{description}";
     }
 
-    protected override string GetHelpTextCore()
+    protected override string GetHelpTextCore() => Control.AccessHelpText?.Trim() ?? "";
+
+    private string CollectVisibleDescription()
     {
-        var help = base.GetHelpTextCore();
-        if (string.IsNullOrWhiteSpace(help)) help = Control.AccessHelpText?.Trim() ?? "";
-        // 列表的标签（例如「实例筛选」）作为补充说明
-        var listLabel = AccessList.GetLabelFor(Owner);
-        if (string.IsNullOrWhiteSpace(listLabel)) return help;
-        return string.IsNullOrWhiteSpace(help) ? listLabel : $"{listLabel}，{help}";
+        // 只读取显式绑定的 AutomationProperties.HelpText（如启动按钮下方的实例名称），
+        // 不调用 base.GetHelpTextCore()（WPF 默认会回退到 ToolTip，导致悬停提示重复出现在 Name 和 HelpText）。
+        var explicitHelp = AutomationProperties.GetHelpText(Owner)?.Trim();
+        var desc = Control.AccessDescription?.Trim();
+        var listLabel = AccessList.GetLabelFor(Owner)?.Trim();
+        return string.Join("，",
+            new[] { explicitHelp, desc, listLabel }.Where(s => !string.IsNullOrWhiteSpace(s)));
     }
 
     protected override bool IsControlElementCore() => true;

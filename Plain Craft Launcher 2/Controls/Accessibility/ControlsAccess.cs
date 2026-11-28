@@ -226,8 +226,8 @@ public partial class MyListItem : IAccessibleControl
 
     string? IAccessibleControl.AccessName => Title;
 
-    // 说明文字 + 标签（例如实例列表里的「26.2」「Fabric 0.19.3」）
-    string? IAccessibleControl.AccessHelpText
+    // 说明文字 + 标签（例如实例列表里的「26.2」「Fabric 0.19.3」、下载列表的文件信息）
+    string? IAccessibleControl.AccessDescription
     {
         get
         {
